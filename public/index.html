@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Private SNS Proxy</title>
+  <script src="/uv/uv.bundle.js"></script>
+  <script src="/uv/uv.config.js"></script>
+  <script src="/baremux/index.js"></script>
+  <style>
+    body{margin:0;background:#090d16;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}
+    .box{background:#111827;border:1px solid #1f2937;border-radius:20px;padding:2rem;width:90%;max-width:500px;text-align:center}
+    h1{font-size:1.5rem;background:linear-gradient(90deg,#f472b6,#a855f7,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    form{display:flex;gap:.5rem;margin:1.5rem 0}
+    input{flex:1;padding:.8rem;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#fff}
+    button{padding:.8rem 1.2rem;border-radius:12px;border:none;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;font-weight:700}
+    .chip{background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:.5rem .9rem;border-radius:999px;margin:.2rem}
+    #status{margin-top:1rem;font-size:.8rem;color:#38bdf8}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Private SNS Proxy</h1>
+    <form id="f"><input id="u" type="text" placeholder="https://www.instagram.com" required><button type="submit">開く</button></form>
+    <div>
+      <button class="chip" onclick="go('https://www.instagram.com')">📸 Instagram</button>
+      <button class="chip" onclick="go('https://www.youtube.com')">▶️ YouTube</button>
+      <button class="chip" onclick="go('https://www.google.com')">🔍 Google</button>
+    </div>
+    <div id="status">準備中...</div>
+  </div>
+  <script>
+    const conn = new BareMux.BareMuxConnection("/baremux/worker.js");
+    (async () => {
+      try {
+        await navigator.serviceWorker.register("/uv/sw.js", { scope: __uv$config.prefix });
+        const wisp = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp/";
+        await conn.setTransport("/epoxy/index.mjs", [{ wisp }]);
+        document.getElementById("status").textContent = "✅ 準備完了！";
+      } catch (e) { document.getElementById("status").textContent = "エラー: " + e.message; }
+    })();
+    function go(raw) {
+      let url = raw.trim();
+      if (!/^https?:\/\//i.test(url)) url = url.includes(".") ? "https://" + url : "https://www.google.com/search?q=" + encodeURIComponent(url);
+      location.href = __uv$config.prefix + __uv$config.encodeUrl(url);
+    }
+    document.getElementById("f").onsubmit = (e) => { e.preventDefault(); go(document.getElementById("u").value); };
+  </script>
+</body>
+</html>
